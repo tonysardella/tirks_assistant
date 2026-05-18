@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TIRKS Command Builder</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body,#root{height:100%;width:100%}
+body{font-family:'IBM Plex Mono','Courier New',monospace;background:#0d1117;color:#c9d1d9;overflow:hidden}
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:276px;min-width:260px;background:#161b22;border-right:1px solid #30363d;display:flex;flex-direction:column;overflow:hidden}
+.sidebar-header{padding:14px 16px;border-bottom:1px solid #30363d}
+.logo{font-size:11px;font-weight:700;letter-spacing:3px;color:#f0883e;text-transform:uppercase}
+.logo-sub{font-size:10px;color:#6e7681;letter-spacing:1px;margin-top:2px}
+.mod-row{display:flex;flex-wrap:wrap;gap:4px;padding:9px 14px;border-bottom:1px solid #30363d}
+.mod-chip{font-size:10px;padding:3px 8px;border-radius:4px;border:1px solid #30363d;cursor:pointer;background:transparent;color:#8b949e;transition:all 0.15s;white-space:nowrap;font-family:inherit}
+.mod-chip.active{border-color:#f0883e;color:#f0883e;background:rgba(240,136,62,0.08)}
+.out-row{display:flex;gap:5px;padding:7px 14px;border-bottom:1px solid #30363d;align-items:center}
+.out-label{font-size:10px;color:#6e7681;margin-right:2px;white-space:nowrap}
+.out-chip{font-size:10px;padding:2px 8px;border-radius:4px;border:1px solid #30363d;cursor:pointer;background:transparent;color:#8b949e;font-family:inherit;transition:all 0.15s}
+.out-chip.active{border-color:#58a6ff;color:#58a6ff;background:rgba(88,166,255,0.08)}
+.search-wrap{padding:8px 14px;border-bottom:1px solid #30363d}
+.search-input{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:6px 10px;color:#c9d1d9;font-size:12px;font-family:inherit;outline:none}
+.search-input:focus{border-color:#f0883e}
+.cmd-list{flex:1;overflow-y:auto}
+.cat-label{padding:8px 14px 3px;font-size:10px;letter-spacing:2px;color:#6e7681;text-transform:uppercase}
+.cmd-item{padding:6px 14px;cursor:pointer;border-left:2px solid transparent;transition:all 0.1s}
+.cmd-item:hover{background:rgba(240,136,62,0.05);border-left-color:#30363d}
+.cmd-item.active{background:rgba(240,136,62,0.1);border-left-color:#f0883e}
+.cmd-name{font-size:11px;font-weight:600;color:#e6edf3;letter-spacing:0.5px}
+.cmd-desc{font-size:10px;color:#6e7681;margin-top:1px;line-height:1.3}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.top-bar{padding:12px 18px;border-bottom:1px solid #30363d;background:#161b22;flex-shrink:0}
+.top-title{font-size:13px;font-weight:700;color:#e6edf3;letter-spacing:1px}
+.top-desc{font-size:11px;color:#6e7681;margin-top:2px}
+.top-meta{display:flex;gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap}
+.mbadge{font-size:10px;padding:2px 7px;border-radius:3px;background:rgba(240,136,62,0.1);color:#f0883e;border:1px solid rgba(240,136,62,0.25)}
+.sbadge{font-size:10px;padding:2px 7px;border-radius:3px;background:rgba(88,166,255,0.1);color:#58a6ff;border:1px solid rgba(88,166,255,0.2)}
+.content{flex:1;display:flex;overflow:hidden}
+.params-panel{width:340px;min-width:290px;border-right:1px solid #30363d;overflow-y:auto;padding:14px}
+.output-panel{flex:1;padding:14px;display:flex;flex-direction:column;overflow:hidden}
+.outputs-wrap{flex:1;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.sec-title{font-size:10px;letter-spacing:2px;color:#6e7681;text-transform:uppercase;margin-bottom:8px}
+.param-group{margin-bottom:11px}
+.param-label{font-size:11px;color:#8b949e;margin-bottom:3px;display:flex;align-items:center;gap:5px}
+.param-req{color:#f85149;font-size:10px}
+.param-help{font-size:10px;color:#484f58;margin-top:3px;line-height:1.4}
+.param-input{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:5px;padding:6px 9px;color:#c9d1d9;font-size:12px;font-family:inherit;outline:none}
+.param-input:focus{border-color:#f0883e}
+.param-select{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:5px;padding:6px 9px;color:#c9d1d9;font-size:12px;font-family:inherit;outline:none;cursor:pointer}
+.param-select:focus{border-color:#f0883e}
+.output-block{display:flex;flex-direction:column;flex:1;min-height:0}
+.output-box{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:12px;overflow-y:auto;flex:1}
+.txn-out{font-size:12px;color:#79c0ff;word-break:break-all;line-height:2;letter-spacing:0.4px;white-space:pre-wrap}
+.wo-out{font-size:11px;color:#c9d1d9;line-height:1.9;white-space:pre-wrap}
+.out-ph{font-size:11px;color:#30363d;font-style:italic}
+.tmpl-box{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:11px}
+.tmpl-txt{font-size:11px;color:#6e7681;line-height:1.8;word-break:break-all;white-space:pre-wrap}
+.tmpl-hl{color:#d2a8ff}
+.actions{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.btn{padding:5px 13px;border-radius:5px;font-size:11px;font-family:inherit;cursor:pointer;border:1px solid;letter-spacing:0.5px;transition:all 0.15s;font-weight:600}
+.btn-ok{background:#9a6700;border-color:#f0883e;color:#fff}
+.btn-ok:hover{background:#f0883e}
+.btn-sec{background:transparent;border-color:#30363d;color:#8b949e}
+.btn-sec:hover{border-color:#6e7681;color:#c9d1d9}
+.btn-clr{background:transparent;border-color:#30363d;color:#6e7681}
+.btn-clr:hover{border-color:#f85149;color:#f85149}
+.hist-item{background:#161b22;border:1px solid #21262d;border-radius:5px;padding:7px 11px;margin-bottom:6px;cursor:pointer;transition:border-color 0.15s}
+.hist-item:hover{border-color:#30363d}
+.hist-cmd{font-size:10px;color:#79c0ff;word-break:break-all;white-space:pre-wrap}
+.hist-meta{font-size:10px;color:#484f58;margin-top:2px}
+.empty-st{display:flex;align-items:center;justify-content:center;height:100%;color:#30363d;font-size:12px;letter-spacing:2px}
+.tabs{display:flex;border-bottom:1px solid #30363d;margin-bottom:12px}
+.tab{padding:6px 12px;font-size:11px;cursor:pointer;border-bottom:2px solid transparent;color:#6e7681;font-family:inherit;background:none;border-top:none;border-left:none;border-right:none;letter-spacing:0.4px}
+.tab.active{border-bottom-color:#f0883e;color:#f0883e}
+.cbadge{font-size:10px;background:#30363d;color:#8b949e;border-radius:10px;padding:1px 6px;margin-left:4px}
+.copy-ok{font-size:10px;color:#3fb950;opacity:0;transition:opacity 0.3s}
+.copy-ok.show{opacity:1}
+.no-match{padding:14px;font-size:11px;color:#484f58}
+.divider{font-size:10px;color:#30363d;margin:4px 0;letter-spacing:1px}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#30363d;border-radius:2px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useMemo}=React;
+
+const MODULES={
+  circuit:   "Circuit Provisioning",
+  equipment: "Equipment / Inventory",
+  access:    "Access / Facility",
+  dac:       "Cross-Connect / DAC",
+  network:   "Network / Topology",
+};
+
+const ALL_MOD=Object.keys(MODULES);
+
+// ─── COMMANDS ────────────────────────────────────────────────────────────────
+// Each command has:
+//   module, label, screen, description, params[]
+//   txnTemplate  — TIRKS transaction string (shown in TXN output)
+//   woTemplate   — plain-English work order text (shown in WO output)
+// Both templates use {param_id} substitution.
+// ─────────────────────────────────────────────────────────────────────────────
+const COMMANDS={
+
+  // ══════ CIRCUIT PROVISIONING ══════
+  BEND_QRY:{
+    module:"circuit", label:"BEND — Query Circuit",
+    screen:"BEND", description:"Query TIRKS for an existing circuit record",
+    params:[
+      {id:"ckt_id",  label:"Circuit ID",      type:"text", placeholder:"ATT/123456//SNET",required:true,  help:"Full TIRKS circuit ID including slashes."},
+      {id:"status",  label:"Status Filter",   type:"select",options:["","ACT","PEND","DISC","ALL"],required:false},
+      {id:"rte",     label:"Route",           type:"text", placeholder:"Y or blank",       required:false},
+    ],
+    txnTemplate:"BEND
+FUNCTION: QUERY
+CKT ID: {ckt_id}
+STATUS: {status}
+RTE: {rte}",
+    woTemplate:"TIRKS BEND Query
+-------------------
+Action   : Query existing circuit
+Circuit  : {ckt_id}
+Status   : {status}
+Route    : {rte}
+
+Navigate to BEND screen, enter circuit ID above, select QUERY function and press ENTER.",
+  },
+  BEND_ADD:{
+    module:"circuit", label:"BEND — Add Circuit",
+    screen:"BEND", description:"Add / create a new circuit record in TIRKS",
+    params:[
+      {id:"ckt_id",   label:"Circuit ID",        type:"text",   placeholder:"ATT/123456//SNET",required:true},
+      {id:"ckt_type", label:"Circuit Type",       type:"select", options:["","DS0","DS1","DS3","OC3","OC12","OC48","OC192","ETH","STS1","STS3C"],required:true},
+      {id:"aend",     label:"A-End CLLI",         type:"text",   placeholder:"NYCMNY12",required:true,  help:"8-11 char CLLI of originating location."},
+      {id:"zend",     label:"Z-End CLLI",         type:"text",   placeholder:"CHCGILDT",required:true},
+      {id:"aend_eq",  label:"A-End Equipment",    type:"text",   placeholder:"DSX-3-1-1",required:false},
+      {id:"zend_eq",  label:"Z-End Equipment",    type:"text",   placeholder:"DSX-3-2-1",required:false},
+      {id:"bandwidth",label:"Bandwidth",          type:"select", options:["","DS0","DS1","DS3","OC3","OC12","OC48","OC192","1GE","10GE"],required:false},
+      {id:"cls",      label:"Class of Service",   type:"select", options:["","1","2","3","4","5"],required:false, help:"1=Highest priority"},
+      {id:"ord_no",   label:"Order Number",       type:"text",   placeholder:"SO-12345678",required:false},
+      {id:"due_dt",   label:"Due Date (MM/DD/YY)",type:"text",   placeholder:"12/31/26",  required:false},
+      {id:"remarks",  label:"Remarks",            type:"text",   placeholder:"New install per SO",required:false},
+    ],
+    txnTemplate:"BEND
+FUNCTION: ADD
+CKT ID: {ckt_id}
+TYPE: {ckt_type}
+A-END: {aend}
+Z-END: {zend}
+A-EQ: {aend_eq}
+Z-EQ: {zend_eq}
+BW: {bandwidth}
+CLS: {cls}
+ORDER: {ord_no}
+DUE: {due_dt}
+RMKS: {remarks}",
+    woTemplate:"TIRKS BEND — Add Circuit
+----------------------------
+Action      : Add new circuit record
+Circuit ID  : {ckt_id}
+Type        : {ckt_type}
+A-End CLLI  : {aend}
+Z-End CLLI  : {zend}
+A-End Equip : {aend_eq}
+Z-End Equip : {zend_eq}
+Bandwidth   : {bandwidth}
+Class       : {cls}
+Order No.   : {ord_no}
+Due Date    : {due_dt}
+Remarks     : {remarks}
+
+Steps:
+1. Navigate to BEND screen
+2. Enter Function: ADD
+3. Enter all fields above
+4. Press ENTER to commit record",
+  },
+  BEND_CHG:{
+    module:"circuit", label:"BEND — Change Circuit",
+    screen:"BEND", description:"Modify an existing TIRKS circuit record",
+    params:[
+      {id:"ckt_id",   label:"Circuit ID",     type:"text",   placeholder:"ATT/123456//SNET",required:true},
+      {id:"chg_fld",  label:"Field to Change",type:"select", options:["","A-END","Z-END","A-EQ","Z-EQ","BANDWIDTH","CLASS","REMARKS","STATUS","DUE-DATE"],required:true},
+      {id:"new_val",  label:"New Value",      type:"text",   placeholder:"Enter new value", required:true},
+      {id:"ord_no",   label:"Order Number",   type:"text",   placeholder:"SO-12345678",     required:false},
+      {id:"remarks",  label:"Remarks",        type:"text",   placeholder:"Reason for change",required:false},
+    ],
+    txnTemplate:"BEND
+FUNCTION: CHANGE
+CKT ID: {ckt_id}
+FIELD: {chg_fld}
+NEW VALUE: {new_val}
+ORDER: {ord_no}
+RMKS: {remarks}",
+    woTemplate:"TIRKS BEND — Change Circuit
+------------------------------
+Action      : Modify circuit record
+Circuit ID  : {ckt_id}
+Field       : {chg_fld}
+New Value   : {new_val}
+Order No.   : {ord_no}
+Remarks     : {remarks}
+
+Steps:
+1. Navigate to BEND screen
+2. Query circuit ID to confirm current record
+3. Enter Function: CHANGE
+4. Update field as noted above
+5. Press ENTER to commit",
+  },
+  BEND_DISC:{
+    module:"circuit", label:"BEND — Disconnect Circuit",
+    screen:"BEND", description:"Disconnect / retire a circuit record in TIRKS",
+    params:[
+      {id:"ckt_id",  label:"Circuit ID",        type:"text", placeholder:"ATT/123456//SNET",required:true},
+      {id:"disc_dt", label:"Disconnect Date",   type:"text", placeholder:"MM/DD/YY",        required:true},
+      {id:"ord_no",  label:"Order Number",      type:"text", placeholder:"SO-12345678",      required:false},
+      {id:"remarks", label:"Remarks",           type:"text", placeholder:"Disc per customer request",required:false},
+    ],
+    txnTemplate:"BEND
+FUNCTION: DISC
+CKT ID: {ckt_id}
+DISC DATE: {disc_dt}
+ORDER: {ord_no}
+RMKS: {remarks}",
+    woTemplate:"TIRKS BEND — Disconnect Circuit
+---------------------------------
+Action      : Disconnect circuit
+Circuit ID  : {ckt_id}
+Disc Date   : {disc_dt}
+Order No.   : {ord_no}
+Remarks     : {remarks}
+
+Steps:
+1. Confirm circuit is deactivated at NE level before proceeding
+2. Navigate to BEND screen
+3. Query circuit to confirm ACT status
+4. Enter Function: DISC and Disconnect Date
+5. Press ENTER — record moves to DISC status",
+  },
+  APPSAT_QRY:{
+    module:"circuit", label:"APPSAT — Query Assignment",
+    screen:"APPSAT", description:"Query TIRKS APPSAT for circuit assignment details",
+    params:[
+      {id:"ckt_id",  label:"Circuit ID",    type:"text", placeholder:"ATT/123456//SNET",required:true},
+      {id:"seg",     label:"Segment",       type:"text", placeholder:"1 or ALL",         required:false, help:"Segment number or ALL for full route."},
+    ],
+    txnTemplate:"APPSAT
+FUNCTION: QUERY
+CKT ID: {ckt_id}
+SEGMENT: {seg}",
+    woTemplate:"TIRKS APPSAT — Query Assignment
+----------------------------------
+Action    : Query circuit assignment
+Circuit   : {ckt_id}
+Segment   : {seg}
+
+Navigate to APPSAT, enter circuit ID and segment, press ENTER to retrieve assignment details.",
+  },
+  APPSAT_ASN:{
+    module:"circuit", label:"APPSAT — Assign Circuit",
+    screen:"APPSAT", description:"Assign circuit to facilities/equipment in TIRKS",
+    params:[
+      {id:"ckt_id",   label:"Circuit ID",      type:"text",   placeholder:"ATT/123456//SNET",required:true},
+      {id:"seg",      label:"Segment #",        type:"text",   placeholder:"1",               required:true},
+      {id:"fac_a",    label:"A-End Facility",   type:"text",   placeholder:"NYCMNY12-DSX-1-1",required:true,  help:"Facility AID at A-end termination point."},
+      {id:"fac_z",    label:"Z-End Facility",   type:"text",   placeholder:"CHCGILDT-DSX-1-1",required:true},
+      {id:"cbl",      label:"Cable System",     type:"text",   placeholder:"NYK-CHI-001",     required:false},
+      {id:"chan",     label:"Channel / DS0",    type:"text",   placeholder:"1-24",             required:false},
+      {id:"remarks",  label:"Remarks",          type:"text",   placeholder:"Assigned per SO",  required:false},
+    ],
+    txnTemplate:"APPSAT
+FUNCTION: ASSIGN
+CKT ID: {ckt_id}
+SEGMENT: {seg}
+A-FAC: {fac_a}
+Z-FAC: {fac_z}
+CABLE: {cbl}
+CHANNEL: {chan}
+RMKS: {remarks}",
+    woTemplate:"TIRKS APPSAT — Assign Circuit
+--------------------------------
+Action      : Assign circuit to facility
+Circuit ID  : {ckt_id}
+Segment     : {seg}
+A-End Fac   : {fac_a}
+Z-End Fac   : {fac_z}
+Cable Sys   : {cbl}
+Channel     : {chan}
+Remarks     : {remarks}
+
+Steps:
+1. Navigate to APPSAT screen
+2. Enter circuit ID and segment number
+3. Enter A and Z end facility assignments
+4. Enter cable system and channel if applicable
+5. Press ENTER to commit assignment",
+  },
+
+  // ══════ EQUIPMENT / INVENTORY ══════
+  SAKI_QRY:{
+    module:"equipment", label:"SAKI — Query Equipment",
+    screen:"SAKI", description:"Query TIRKS SAKI for equipment record at a location",
+    params:[
+      {id:"clli",    label:"Location CLLI",   type:"text",   placeholder:"NYCMNY12",required:true,  help:"8-11 char CLLI code of the CO or site."},
+      {id:"eq_type", label:"Equipment Type",  type:"select", options:["","DSX","OCU","DACS","NE","SHELF","CARD","PORT","ALL"],required:false},
+      {id:"eq_id",   label:"Equipment ID",    type:"text",   placeholder:"DSX-1 or ALL", required:false},
+    ],
+    txnTemplate:"SAKI
+FUNCTION: QUERY
+CLLI: {clli}
+EQ TYPE: {eq_type}
+EQ ID: {eq_id}",
+    woTemplate:"TIRKS SAKI — Query Equipment
+--------------------------------
+Action      : Query equipment record
+Location    : {clli}
+Equip Type  : {eq_type}
+Equip ID    : {eq_id}
+
+Navigate to SAKI screen, enter CLLI and equipment identifiers, press ENTER.",
+  },
+  SAKI_ADD:{
+    module:"equipment", label:"SAKI — Add Equipment",
+    screen:"SAKI", description:"Add new equipment record to TIRKS inventory",
+    params:[
+      {id:"clli",    label:"Location CLLI",   type:"text",   placeholder:"NYCMNY12",    required:true},
+      {id:"eq_type", label:"Equipment Type",  type:"select", options:["","DSX","OCU","DACS","SHELF","CARD","NE"],required:true},
+      {id:"eq_id",   label:"Equipment ID",    type:"text",   placeholder:"DSX-3",        required:true},
+      {id:"mfr",     label:"Manufacturer",    type:"select", options:["","CIENA","NOKIA","CISCO","ADTRAN","CALIX","NORTEL","LUCENT","FUJITSU","NEC","TELLABS","ATT"],required:false},
+      {id:"model",   label:"Model",           type:"text",   placeholder:"6500-T32",     required:false},
+      {id:"serial",  label:"Serial Number",   type:"text",   placeholder:"SN-12345",     required:false},
+      {id:"frame",   label:"Frame / Rack",    type:"text",   placeholder:"FRAME-1-BAY-2",required:false},
+      {id:"install", label:"Install Date",    type:"text",   placeholder:"MM/DD/YY",     required:false},
+      {id:"remarks", label:"Remarks",         type:"text",   placeholder:"New install",  required:false},
+    ],
+    txnTemplate:"SAKI
+FUNCTION: ADD
+CLLI: {clli}
+EQ TYPE: {eq_type}
+EQ ID: {eq_id}
+MFR: {mfr}
+MODEL: {model}
+SERIAL: {serial}
+FRAME: {frame}
+INSTALL: {install}
+RMKS: {remarks}",
+    woTemplate:"TIRKS SAKI — Add Equipment
+-----------------------------
+Action      : Add equipment to inventory
+Location    : {clli}
+Equip Type  : {eq_type}
+Equip ID    : {eq_id}
+Manufacturer: {mfr}
+Model       : {model}
+Serial No.  : {serial}
+Frame/Rack  : {frame}
+Install Date: {install}
+Remarks     : {remarks}
+
+Steps:
+1. Navigate to SAKI screen
+2. Enter Function: ADD
+3. Enter all equipment details above
+4. Press ENTER to commit record
+5. Verify record appears in subsequent QUERY",
+  },
+  SAKI_CHG:{
+    module:"equipment", label:"SAKI — Change Equipment",
+    screen:"SAKI", description:"Modify an existing equipment record in TIRKS SAKI",
+    params:[
+      {id:"clli",    label:"Location CLLI",   type:"text",   placeholder:"NYCMNY12",  required:true},
+      {id:"eq_id",   label:"Equipment ID",    type:"text",   placeholder:"DSX-3",      required:true},
+      {id:"chg_fld", label:"Field to Change", type:"select", options:["","MODEL","SERIAL","FRAME","MFR","STATUS","REMARKS"],required:true},
+      {id:"new_val", label:"New Value",       type:"text",   placeholder:"New value",  required:true},
+      {id:"remarks", label:"Remarks",         type:"text",   placeholder:"Reason",     required:false},
+    ],
+    txnTemplate:"SAKI
+FUNCTION: CHANGE
+CLLI: {clli}
+EQ ID: {eq_id}
+FIELD: {chg_fld}
+NEW VALUE: {new_val}
+RMKS: {remarks}",
+    woTemplate:"TIRKS SAKI — Change Equipment
+---------------------------------
+Action      : Modify equipment record
+Location    : {clli}
+Equip ID    : {eq_id}
+Field       : {chg_fld}
+New Value   : {new_val}
+Remarks     : {remarks}
+
+Steps:
+1. Navigate to SAKI screen
+2. Query record to confirm current values
+3. Enter Function: CHANGE
+4. Update field as noted above
+5. Press ENTER to commit",
+  },
+  SAKI_DEL:{
+    module:"equipment", label:"SAKI — Delete Equipment",
+    screen:"SAKI", description:"Remove equipment record from TIRKS inventory",
+    params:[
+      {id:"clli",    label:"Location CLLI",  type:"text", placeholder:"NYCMNY12",required:true},
+      {id:"eq_id",   label:"Equipment ID",   type:"text", placeholder:"DSX-3",    required:true, help:"All circuits assigned to this equipment must be disconnected first."},
+      {id:"remarks", label:"Remarks",        type:"text", placeholder:"Removed — decommissioned",required:false},
+    ],
+    txnTemplate:"SAKI
+FUNCTION: DELETE
+CLLI: {clli}
+EQ ID: {eq_id}
+RMKS: {remarks}",
+    woTemplate:"TIRKS SAKI — Delete Equipment
+---------------------------------
+Action      : Remove equipment record
+Location    : {clli}
+Equip ID    : {eq_id}
+Remarks     : {remarks}
+
+Pre-requisites:
+- All circuits using this equipment must be in DISC status
+- Verify no active assignments remain
+
+Steps:
+1. Navigate to SAKI screen
+2. Query record to confirm no active circuits
+3. Enter Function: DELETE
+4. Press ENTER — record removed from inventory",
+  },
+  TIRKS_E_QRY:{
+    module:"equipment", label:"TIRKS-E — Query NE",
+    screen:"TIRKS-E", description:"Query TIRKS-E for network element record",
+    params:[
+      {id:"clli",   label:"NE CLLI",      type:"text",   placeholder:"NYCMNY12DS0",required:true,  help:"Network element CLLI — typically 11 chars."},
+      {id:"ne_type",label:"NE Type",      type:"select", options:["","SONET","SDH","ETHERNET","DWDM","DACS","DSX","ALL"],required:false},
+    ],
+    txnTemplate:"TIRKS-E
+FUNCTION: QUERY
+NE CLLI: {clli}
+NE TYPE: {ne_type}",
+    woTemplate:"TIRKS-E — Query Network Element
+-----------------------------------
+Action   : Query NE record
+NE CLLI  : {clli}
+NE Type  : {ne_type}
+
+Navigate to TIRKS-E screen, enter NE CLLI and type, press ENTER.",
+  },
+  TIRKS_E_ADD:{
+    module:"equipment", label:"TIRKS-E — Add NE",
+    screen:"TIRKS-E", description:"Add a network element record to TIRKS-E",
+    params:[
+      {id:"clli",    label:"NE CLLI",        type:"text",   placeholder:"NYCMNY12DS0",  required:true},
+      {id:"ne_type", label:"NE Type",        type:"select", options:["","SONET","SDH","ETHERNET","DWDM","DACS","DSX"],required:true},
+      {id:"mfr",     label:"Manufacturer",   type:"select", options:["","CIENA","NOKIA","CISCO","ADTRAN","CALIX","NORTEL","LUCENT","FUJITSU","NEC","TELLABS"],required:false},
+      {id:"model",   label:"Model",          type:"text",   placeholder:"6500-T32",     required:false},
+      {id:"sw_ver",  label:"Software Ver",   type:"text",   placeholder:"11.2.1",       required:false},
+      {id:"ip",      label:"Mgmt IP",        type:"text",   placeholder:"10.1.1.1",     required:false},
+      {id:"tid",     label:"TL1 TID",        type:"text",   placeholder:"NE-NYCMNY12",  required:false, help:"TL1 target ID used for management sessions."},
+      {id:"install", label:"Install Date",   type:"text",   placeholder:"MM/DD/YY",     required:false},
+      {id:"remarks", label:"Remarks",        type:"text",   placeholder:"New NE install",required:false},
+    ],
+    txnTemplate:"TIRKS-E
+FUNCTION: ADD
+NE CLLI: {clli}
+NE TYPE: {ne_type}
+MFR: {mfr}
+MODEL: {model}
+SW VER: {sw_ver}
+MGMT IP: {ip}
+TL1 TID: {tid}
+INSTALL: {install}
+RMKS: {remarks}",
+    woTemplate:"TIRKS-E — Add Network Element
+---------------------------------
+Action      : Add NE to TIRKS-E
+NE CLLI     : {clli}
+NE Type     : {ne_type}
+Manufacturer: {mfr}
+Model       : {model}
+Software    : {sw_ver}
+Mgmt IP     : {ip}
+TL1 TID     : {tid}
+Install Date: {install}
+Remarks     : {remarks}
+
+Steps:
+1. Navigate to TIRKS-E screen
+2. Enter Function: ADD
+3. Enter all NE details above
+4. Press ENTER to commit record",
+  },
+
+  // ══════ ACCESS / FACILITY ══════
+  FAC_QRY:{
+    module:"access", label:"FAC — Query Facility",
+    screen:"FAC", description:"Query TIRKS FAC screen for facility record",
+    params:[
+      {id:"fac_id",  label:"Facility ID",    type:"text",   placeholder:"NYCMNY12-T1-001",required:true,  help:"Facility identifier — format: CLLI-TYPE-SEQ"},
+      {id:"fac_type",label:"Facility Type",  type:"select", options:["","T1","T3","DS1","DS3","OC3","OC12","OC48","OC192","ETH","FIBERSPAN"],required:false},
+      {id:"status",  label:"Status",         type:"select", options:["","ACT","IDLE","PEND","DISC"],required:false},
+    ],
+    txnTemplate:"FAC
+FUNCTION: QUERY
+FAC ID: {fac_id}
+TYPE: {fac_type}
+STATUS: {status}",
+    woTemplate:"TIRKS FAC — Query Facility
+------------------------------
+Action      : Query facility record
+Facility ID : {fac_id}
+Type        : {fac_type}
+Status      : {status}
+
+Navigate to FAC screen, enter facility ID, press ENTER.",
+  },
+  FAC_ADD:{
+    module:"access", label:"FAC — Add Facility",
+    screen:"FAC", description:"Add a new access facility record to TIRKS",
+    params:[
+      {id:"fac_id",   label:"Facility ID",     type:"text",   placeholder:"NYCMNY12-T1-001",required:true},
+      {id:"fac_type", label:"Facility Type",   type:"select", options:["","T1","T3","DS1","DS3","OC3","OC12","OC48","OC192","ETH","FIBERSPAN"],required:true},
+      {id:"a_clli",   label:"A-End CLLI",      type:"text",   placeholder:"NYCMNY12",        required:true},
+      {id:"z_clli",   label:"Z-End CLLI",      type:"text",   placeholder:"ALBYNY01",        required:true},
+      {id:"capacity", label:"Capacity",        type:"select", options:["","1DS0","24DS0","28DS1","3DS3","12DS3","1OC3","1OC12","1OC48","1OC192"],required:false},
+      {id:"cable",    label:"Cable / Fiber",   type:"text",   placeholder:"F001-NYC-ALB",    required:false},
+      {id:"sheath",   label:"Sheath / Pair",   type:"text",   placeholder:"SH-1 PR-24",      required:false},
+      {id:"install",  label:"Install Date",    type:"text",   placeholder:"MM/DD/YY",        required:false},
+      {id:"remarks",  label:"Remarks",         type:"text",   placeholder:"New fac install", required:false},
+    ],
+    txnTemplate:"FAC
+FUNCTION: ADD
+FAC ID: {fac_id}
+TYPE: {fac_type}
+A-CLLI: {a_clli}
+Z-CLLI: {z_clli}
+CAPACITY: {capacity}
+CABLE: {cable}
+SHEATH: {sheath}
+INSTALL: {install}
+RMKS: {remarks}",
+    woTemplate:"TIRKS FAC — Add Facility
+--------------------------
+Action      : Add access facility
+Facility ID : {fac_id}
+Type        : {fac_type}
+A-End CLLI  : {a_clli}
+Z-End CLLI  : {z_clli}
+Capacity    : {capacity}
+Cable/Fiber : {cable}
+Sheath/Pair : {sheath}
+Install Date: {install}
+Remarks     : {remarks}
+
+Steps:
+1. Navigate to FAC screen
+2. Enter Function: ADD
+3. Enter all facility details above
+4. Press ENTER to commit",
+  },
+  FAC_CHG:{
+    module:"access", label:"FAC — Change Facility",
+    screen:"FAC", description:"Modify an existing TIRKS facility record",
+    params:[
+      {id:"fac_id",  label:"Facility ID",    type:"text",   placeholder:"NYCMNY12-T1-001",required:true},
+      {id:"chg_fld", label:"Field to Change",type:"select", options:["","STATUS","CAPACITY","CABLE","SHEATH","Z-CLLI","REMARKS"],required:true},
+      {id:"new_val", label:"New Value",      type:"text",   placeholder:"New value",       required:true},
+      {id:"remarks", label:"Remarks",        type:"text",   placeholder:"Reason",          required:false},
+    ],
+    txnTemplate:"FAC
+FUNCTION: CHANGE
+FAC ID: {fac_id}
+FIELD: {chg_fld}
+NEW VALUE: {new_val}
+RMKS: {remarks}",
+    woTemplate:"TIRKS FAC — Change Facility
+--------------------------------
+Action      : Modify facility record
+Facility ID : {fac_id}
+Field       : {chg_fld}
+New Value   : {new_val}
+Remarks     : {remarks}
+
+Steps:
+1. Navigate to FAC screen
+2. Query facility to confirm current record
+3. Enter Function: CHANGE
+4. Update field as noted
+5. Press ENTER to commit",
+  },
+  FAC_DISC:{
+    module:"access", label:"FAC — Disconnect Facility",
+    screen:"FAC", description:"Disconnect / retire an access facility in TIRKS",
+    params:[
+      {id:"fac_id",  label:"Facility ID",      type:"text", placeholder:"NYCMNY12-T1-001",required:true},
+      {id:"disc_dt", label:"Disconnect Date",  type:"text", placeholder:"MM/DD/YY",        required:true},
+      {id:"remarks", label:"Remarks",          type:"text", placeholder:"Fac retired",     required:false},
+    ],
+    txnTemplate:"FAC
+FUNCTION: DISC
+FAC ID: {fac_id}
+DISC DATE: {disc_dt}
+RMKS: {remarks}",
+    woTemplate:"TIRKS FAC — Disconnect Facility
+------------------------------------
+Action      : Disconnect facility
+Facility ID : {fac_id}
+Disc Date   : {disc_dt}
+Remarks     : {remarks}
+
+Pre-requisites:
+- Confirm all circuits using this facility are disconnected
+
+Steps:
+1. Navigate to FAC screen
+2. Query facility to confirm no active circuits
+3. Enter Function: DISC and Disconnect Date
+4. Press ENTER",
+  },
+  LFACS_QRY:{
+    module:"access", label:"LFACS — Query Loop",
+    screen:"LFACS", description:"Query LFACS for loop / local facility record",
+    params:[
+      {id:"tn",      label:"Telephone Number",type:"text",   placeholder:"2125551234",   required:false, help:"10-digit TN to query associated loop."},
+      {id:"clli",    label:"Wire Center CLLI",type:"text",   placeholder:"NYCMNY12",     required:false},
+      {id:"csa",     label:"CSA / Cable",     type:"text",   placeholder:"F001-T-024",   required:false, help:"Cable/sheath/pair identifier."},
+      {id:"status",  label:"Status",          type:"select", options:["","ACT","IDLE","RES","DISC"],required:false},
+    ],
+    txnTemplate:"LFACS
+FUNCTION: QUERY
+TN: {tn}
+CLLI: {clli}
+CSA: {csa}
+STATUS: {status}",
+    woTemplate:"LFACS — Query Loop Facility
+---------------------------------
+Action      : Query loop/local facility
+Telephone # : {tn}
+Wire Center : {clli}
+CSA/Cable   : {csa}
+Status      : {status}
+
+Navigate to LFACS screen, enter identifiers above, press ENTER.",
+  },
+
+  // ══════ CROSS-CONNECT / DAC ══════
+  DAC_QRY:{
+    module:"dac", label:"DAC — Query Cross-Connect",
+    screen:"DAC", description:"Query TIRKS DAC for an existing cross-connect record",
+    params:[
+      {id:"clli",    label:"Location CLLI",  type:"text",   placeholder:"NYCMNY12",    required:true},
+      {id:"eq_id",   label:"Equipment ID",   type:"text",   placeholder:"DACS-1",      required:false},
+      {id:"port_a",  label:"A-Port",         type:"text",   placeholder:"1-1-1",       required:false},
+      {id:"port_z",  label:"Z-Port",         type:"text",   placeholder:"2-1-1",       required:false},
+      {id:"ckt_id",  label:"Circuit ID",     type:"text",   placeholder:"ATT/123456//SNET",required:false},
+    ],
+    txnTemplate:"DAC
+FUNCTION: QUERY
+CLLI: {clli}
+EQ ID: {eq_id}
+A-PORT: {port_a}
+Z-PORT: {port_z}
+CKT ID: {ckt_id}",
+    woTemplate:"TIRKS DAC — Query Cross-Connect
+------------------------------------
+Action      : Query cross-connect record
+Location    : {clli}
+Equipment   : {eq_id}
+A-Port      : {port_a}
+Z-Port      : {port_z}
+Circuit ID  : {ckt_id}
+
+Navigate to DAC screen, enter identifiers above, press ENTER.",
+  },
+  DAC_ADD:{
+    module:"dac", label:"DAC — Add Cross-Connect",
+    screen:"DAC", description:"Add a cross-connect record in TIRKS DAC",
+    params:[
+      {id:"clli",    label:"Location CLLI",  type:"text",   placeholder:"NYCMNY12",    required:true},
+      {id:"eq_id",   label:"Equipment ID",   type:"text",   placeholder:"DACS-1",      required:true},
+      {id:"port_a",  label:"A-Port",         type:"text",   placeholder:"1-1-1",       required:true,  help:"A-side port — slot-shelf-port or DSX bay-frame-pair"},
+      {id:"port_z",  label:"Z-Port",         type:"text",   placeholder:"2-1-1",       required:true},
+      {id:"ckt_id",  label:"Circuit ID",     type:"text",   placeholder:"ATT/123456//SNET",required:false},
+      {id:"xc_type", label:"XC Type",        type:"select", options:["","DS0","DS1","DS3","STS1","STS3C","VT1"],required:true},
+      {id:"chan",    label:"Channel(s)",      type:"text",   placeholder:"1 or 1-24",   required:false},
+      {id:"remarks", label:"Remarks",        type:"text",   placeholder:"New xconn",   required:false},
+    ],
+    txnTemplate:"DAC
+FUNCTION: ADD
+CLLI: {clli}
+EQ ID: {eq_id}
+A-PORT: {port_a}
+Z-PORT: {port_z}
+CKT ID: {ckt_id}
+XC TYPE: {xc_type}
+CHANNEL: {chan}
+RMKS: {remarks}",
+    woTemplate:"TIRKS DAC — Add Cross-Connect
+----------------------------------
+Action      : Add cross-connect record
+Location    : {clli}
+Equipment   : {eq_id}
+A-Port      : {port_a}
+Z-Port      : {port_z}
+Circuit ID  : {ckt_id}
+XC Type     : {xc_type}
+Channel(s)  : {chan}
+Remarks     : {remarks}
+
+Steps:
+1. Confirm physical cross-connect is in place at DSX or DACS
+2. Navigate to DAC screen
+3. Enter Function: ADD
+4. Enter port and circuit details above
+5. Press ENTER to commit record",
+  },
+  DAC_DEL:{
+    module:"dac", label:"DAC — Delete Cross-Connect",
+    screen:"DAC", description:"Remove a cross-connect record from TIRKS DAC",
+    params:[
+      {id:"clli",   label:"Location CLLI",  type:"text", placeholder:"NYCMNY12",        required:true},
+      {id:"eq_id",  label:"Equipment ID",   type:"text", placeholder:"DACS-1",          required:true},
+      {id:"port_a", label:"A-Port",         type:"text", placeholder:"1-1-1",            required:true},
+      {id:"port_z", label:"Z-Port",         type:"text", placeholder:"2-1-1",            required:true},
+      {id:"ckt_id", label:"Circuit ID",     type:"text", placeholder:"ATT/123456//SNET",required:false},
+      {id:"remarks",label:"Remarks",        type:"text", placeholder:"Removed per disc", required:false},
+    ],
+    txnTemplate:"DAC
+FUNCTION: DELETE
+CLLI: {clli}
+EQ ID: {eq_id}
+A-PORT: {port_a}
+Z-PORT: {port_z}
+CKT ID: {ckt_id}
+RMKS: {remarks}",
+    woTemplate:"TIRKS DAC — Delete Cross-Connect
+-------------------------------------
+Action      : Remove cross-connect record
+Location    : {clli}
+Equipment   : {eq_id}
+A-Port      : {port_a}
+Z-Port      : {port_z}
+Circuit ID  : {ckt_id}
+Remarks     : {remarks}
+
+Pre-requisites:
+- Physical cross-connect must be physically removed first
+- Associated circuit must be in DISC status
+
+Steps:
+1. Navigate to DAC screen
+2. Query record to confirm
+3. Enter Function: DELETE
+4. Press ENTER to remove record",
+  },
+  DAC_BULK:{
+    module:"dac", label:"DAC — Bulk Query by Location",
+    screen:"DAC", description:"Retrieve all cross-connects at a given location or equipment",
+    params:[
+      {id:"clli",    label:"Location CLLI",  type:"text",   placeholder:"NYCMNY12",    required:true},
+      {id:"eq_id",   label:"Equipment ID",   type:"text",   placeholder:"DACS-1 or ALL",required:false},
+      {id:"xc_type", label:"XC Type Filter", type:"select", options:["","DS0","DS1","DS3","STS1","ALL"],required:false},
+      {id:"status",  label:"Status Filter",  type:"select", options:["","ACT","PEND","DISC","ALL"],required:false},
+    ],
+    txnTemplate:"DAC
+FUNCTION: QUERY
+CLLI: {clli}
+EQ ID: {eq_id}
+XC TYPE: {xc_type}
+STATUS: {status}",
+    woTemplate:"TIRKS DAC — Bulk Query
+-----------------------
+Action      : Retrieve all cross-connects
+Location    : {clli}
+Equipment   : {eq_id}
+XC Type     : {xc_type}
+Status      : {status}
+
+Navigate to DAC screen, enter location and optional filters, press ENTER to retrieve full list.",
+  },
+
+  // ══════ NETWORK / TOPOLOGY ══════
+  NMS_QRY:{
+    module:"network", label:"NMS — Query Network Element",
+    screen:"NMS", description:"Query TIRKS NMS for network element topology record",
+    params:[
+      {id:"ne_clli", label:"NE CLLI",       type:"text",   placeholder:"NYCMNY12DS0", required:true},
+      {id:"ne_type", label:"NE Type",       type:"select", options:["","SONET","SDH","DWDM","ETHERNET","DACS","DSX","ALL"],required:false},
+      {id:"status",  label:"Status",        type:"select", options:["","ACT","OOS","PEND","ALL"],required:false},
+    ],
+    txnTemplate:"NMS
+FUNCTION: QUERY
+NE CLLI: {ne_clli}
+NE TYPE: {ne_type}
+STATUS: {status}",
+    woTemplate:"TIRKS NMS — Query Network Element
+--------------------------------------
+Action   : Query NE topology record
+NE CLLI  : {ne_clli}
+NE Type  : {ne_type}
+Status   : {status}
+
+Navigate to NMS screen, enter NE CLLI and filters, press ENTER.",
+  },
+  NMS_LINK:{
+    module:"network", label:"NMS — Add Network Link",
+    screen:"NMS", description:"Add a network link / span between two NEs in TIRKS topology",
+    params:[
+      {id:"a_ne",    label:"A-End NE CLLI",   type:"text",   placeholder:"NYCMNY12DS0", required:true},
+      {id:"z_ne",    label:"Z-End NE CLLI",   type:"text",   placeholder:"BSTNMADS0",   required:true},
+      {id:"link_type",label:"Link Type",      type:"select", options:["","OC3","OC12","OC48","OC192","10GE","100GE","DWDM","DS3"],required:true},
+      {id:"fac_id",  label:"Facility ID",     type:"text",   placeholder:"FAC-NYC-BST-001",required:false},
+      {id:"capacity",label:"Capacity",        type:"text",   placeholder:"192 STS-1s",  required:false},
+      {id:"remarks", label:"Remarks",         type:"text",   placeholder:"New span",    required:false},
+    ],
+    txnTemplate:"NMS
+FUNCTION: ADD-LINK
+A-NE: {a_ne}
+Z-NE: {z_ne}
+LINK TYPE: {link_type}
+FAC ID: {fac_id}
+CAPACITY: {capacity}
+RMKS: {remarks}",
+    woTemplate:"TIRKS NMS — Add Network Link
+----------------------------------
+Action      : Add span/link to topology
+A-End NE    : {a_ne}
+Z-End NE    : {z_ne}
+Link Type   : {link_type}
+Facility ID : {fac_id}
+Capacity    : {capacity}
+Remarks     : {remarks}
+
+Steps:
+1. Confirm physical span is in service
+2. Navigate to NMS screen
+3. Enter Function: ADD-LINK
+4. Enter A and Z NE CLLIs and link attributes
+5. Press ENTER to commit topology record",
+  },
+  CLFI_QRY:{
+    module:"network", label:"CLFI — Query Common Language",
+    screen:"CLFI", description:"Query CLFI for CLLI code details and location info",
+    params:[
+      {id:"clli",    label:"CLLI Code",     type:"text",   placeholder:"NYCMNY12",    required:true,  help:"8-11 char Common Language Location Identifier."},
+      {id:"state",   label:"State",         type:"text",   placeholder:"NY",          required:false},
+      {id:"city",    label:"City",          type:"text",   placeholder:"NEW YORK",    required:false},
+    ],
+    txnTemplate:"CLFI
+FUNCTION: QUERY
+CLLI: {clli}
+STATE: {state}
+CITY: {city}",
+    woTemplate:"CLFI — Query Location
+--------------------------
+Action   : Query CLLI details
+CLLI     : {clli}
+State    : {state}
+City     : {city}
+
+Navigate to CLFI screen, enter CLLI code, press ENTER to retrieve location details.",
+  },
+  SWITCH_QRY:{
+    module:"network", label:"SWITCH — Query Switch Record",
+    screen:"SWITCH", description:"Query TIRKS switch record for routing and interconnection",
+    params:[
+      {id:"sw_clli", label:"Switch CLLI",   type:"text",   placeholder:"NYCMNYCS0",   required:true},
+      {id:"sw_type", label:"Switch Type",   type:"select", options:["","4ESS","5ESS","DMS100","DMS250","DMS500","GTD5","OTHER"],required:false},
+      {id:"status",  label:"Status",        type:"select", options:["","ACT","OOS","ALL"],required:false},
+    ],
+    txnTemplate:"SWITCH
+FUNCTION: QUERY
+SW CLLI: {sw_clli}
+SW TYPE: {sw_type}
+STATUS: {status}",
+    woTemplate:"TIRKS SWITCH — Query Switch
+---------------------------------
+Action      : Query switch record
+Switch CLLI : {sw_clli}
+Switch Type : {sw_type}
+Status      : {status}
+
+Navigate to SWITCH screen, enter switch CLLI and filters, press ENTER.",
+  },
+};
+
+// ─── Output generator ────────────────────────────────────────────────────────
+function buildOutput(template, params){
+  if(!template)return"";
+  let out=template;
+  Object.entries(params).forEach(([id,val])=>{
+    out=out.replaceAll("{"+id+"}",val||"");
+  });
+  // clean up empty placeholders
+  out=out.replace(/
+[A-Z ]+: 
+/g,"
+").replace(/
+[A-Z ]+: $/gm,"");
+  return out.trim();
+}
+
+// ─── App ─────────────────────────────────────────────────────────────────────
+function App(){
+  const [mod,setMod]       = useState("ALL");
+  const [outMode,setOut]   = useState("both"); // txn | wo | both
+  const [selCmd,setSelCmd] = useState("BEND_QRY");
+  const [params,setParams] = useState({});
+  const [history,setHistory]= useState([]);
+  const [tab,setTab]       = useState("params");
+  const [search,setSearch] = useState("");
+  const [copiedTxn,setCpTxn]=useState(false);
+  const [copiedWo,setCpWo] = useState(false);
+
+  const cmdDef=COMMANDS[selCmd];
+
+  const filteredCmds=useMemo(()=>{
+    const base=Object.entries(COMMANDS).filter(([,d])=>mod==="ALL"||d.module===mod);
+    if(!search)return base;
+    const q=search.toLowerCase();
+    return base.filter(([,d])=>d.label.toLowerCase().includes(q)||d.description.toLowerCase().includes(q)||d.screen.toLowerCase().includes(q));
+  },[mod,search]);
+
+  const grouped=useMemo(()=>{
+    const g={};
+    filteredCmds.forEach(([k,d])=>{
+      const cat=MODULES[d.module]||d.module;
+      (g[cat]=g[cat]||[]).push([k,d]);
+    });
+    return g;
+  },[filteredCmds]);
+
+  const txnOut=useMemo(()=>cmdDef?buildOutput(cmdDef.txnTemplate,params):"",[cmdDef,params]);
+  const woOut =useMemo(()=>cmdDef?buildOutput(cmdDef.woTemplate, params):"",[cmdDef,params]);
+
+  const setP=(id,v)=>setParams(prev=>({...prev,[id]:v}));
+  const clear=()=>setParams({});
+  const save=()=>{
+    if(!txnOut&&!woOut)return;
+    setHistory(p=>[{txn:txnOut,wo:woOut,label:cmdDef.label,ts:new Date().toLocaleTimeString()},...p.slice(0,49)]);
+  };
+  const copyTxn=()=>navigator.clipboard.writeText(txnOut).then(()=>{setCpTxn(true);setTimeout(()=>setCpTxn(false),1600);});
+  const copyWo =()=>navigator.clipboard.writeText(woOut ).then(()=>{setCpWo(true); setTimeout(()=>setCpWo(false), 1600);});
+  const pick=k=>{setSelCmd(k);setParams({});setTab("params");};
+
+  const showTxn=outMode==="txn"||outMode==="both";
+  const showWo =outMode==="wo" ||outMode==="both";
+
+  return(
+    <div className="app">
+      <div className="sidebar">
+        <div className="sidebar-header">
+          <div className="logo">TIRKS Builder</div>
+          <div className="logo-sub">Transaction &amp; Work Order Generator</div>
+        </div>
+
+        <div className="mod-row">
+          {["ALL",...Object.keys(MODULES)].map(k=>(
+            <button key={k} className={"mod-chip"+(mod===k?" active":"")}
+              onClick={()=>{setMod(k);setSelCmd(null);setParams({});}}>
+              {k==="ALL"?"All":MODULES[k]||k}
+            </button>
+          ))}
+        </div>
+
+        <div className="out-row">
+          <span className="out-label">OUTPUT:</span>
+          {[["txn","TXN"],["wo","Work Order"],["both","Both"]].map(([v,l])=>(
+            <button key={v} className={"out-chip"+(outMode===v?" active":"")} onClick={()=>setOut(v)}>{l}</button>
+          ))}
+        </div>
+
+        <div className="search-wrap">
+          <input className="search-input" placeholder="Filter screens / commands…"
+            value={search} onChange={e=>setSearch(e.target.value)}/>
+        </div>
+
+        <div className="cmd-list">
+          {Object.entries(grouped).map(([cat,cmds])=>(
+            <div key={cat}>
+              <div className="cat-label">{cat}</div>
+              {cmds.map(([k,d])=>(
+                <div key={k} className={"cmd-item"+(selCmd===k?" active":"")} onClick={()=>pick(k)}>
+                  <div className="cmd-name">{d.label}</div>
+                  <div className="cmd-desc">{d.description}</div>
+                </div>
+              ))}
+            </div>
+          ))}
+          {!Object.keys(grouped).length&&<div className="no-match">No commands match.</div>}
+        </div>
+      </div>
+
+      <div className="main">
+        {cmdDef?(
+          <>
+            <div className="top-bar">
+              <div className="top-title">{cmdDef.label}</div>
+              <div className="top-desc">{cmdDef.description}</div>
+              <div className="top-meta">
+                <span className="mbadge">{MODULES[cmdDef.module]}</span>
+                <span className="sbadge">Screen: {cmdDef.screen}</span>
+              </div>
+            </div>
+
+            <div className="content">
+              <div className="params-panel">
+                <div className="tabs">
+                  <button className={"tab"+(tab==="params"?" active":"")}   onClick={()=>setTab("params")}>Parameters</button>
+                  <button className={"tab"+(tab==="history"?" active":"")}  onClick={()=>setTab("history")}>History<span className="cbadge">{history.length}</span></button>
+                </div>
+
+                {tab==="params"&&(
+                  <>
+                    {cmdDef.params.map(p=>(
+                      <div key={p.id} className="param-group">
+                        <div className="param-label">{p.label}{p.required&&<span className="param-req">*</span>}</div>
+                        {p.type==="select"
+                          ?<select className="param-select" value={params[p.id]||""} onChange={e=>setP(p.id,e.target.value)}>
+                              {p.options.map(o=><option key={o} value={o}>{o===""?"— leave blank —":o}</option>)}
+                            </select>
+                          :<input className="param-input" type={p.type==="password"?"password":"text"}
+                              placeholder={p.placeholder} value={params[p.id]||""}
+                              onChange={e=>setP(p.id,e.target.value)}/>
+                        }
+                        {p.help&&<div className="param-help">{p.help}</div>}
+                      </div>
+                    ))}
+                    <div className="actions"><button className="btn btn-clr" onClick={clear}>Clear</button></div>
+                  </>
+                )}
+
+                {tab==="history"&&(
+                  history.length===0
+                    ?<div style={{fontSize:"11px",color:"#484f58"}}>No entries saved yet.</div>
+                    :history.map((h,i)=>(
+                        <div key={i} className="hist-item" onClick={()=>navigator.clipboard.writeText(h.txn+"
+
+"+h.wo)} title="Click to copy both">
+                          <div className="hist-cmd">{h.txn.split("
+")[0]}</div>
+                          <div className="hist-meta">{h.label} · {h.ts}</div>
+                        </div>
+                      ))
+                )}
+              </div>
+
+              <div className="output-panel">
+                {showTxn&&(
+                  <div className="output-block" style={{flex:showWo?"1":"2"}}>
+                    <div className="sec-title">TIRKS Transaction String</div>
+                    <div className="output-box">
+                      {txnOut?<div className="txn-out">{txnOut}</div>:<div className="out-ph">Fill in parameters…</div>}
+                    </div>
+                    <div className="actions">
+                      <button className="btn btn-ok" onClick={copyTxn}>Copy TXN</button>
+                      <span className={"copy-ok"+(copiedTxn?" show":"")}>✓ Copied!</span>
+                    </div>
+                  </div>
+                )}
+
+                {showWo&&(
+                  <div className="output-block" style={{flex:showTxn?"1.4":"2"}}>
+                    <div className="sec-title">Work Order / Job Aid</div>
+                    <div className="output-box">
+                      {woOut?<div className="wo-out">{woOut}</div>:<div className="out-ph">Fill in parameters…</div>}
+                    </div>
+                    <div className="actions">
+                      <button className="btn btn-ok" onClick={copyWo}>Copy Work Order</button>
+                      <span className={"copy-ok"+(copiedWo?" show":"")}>✓ Copied!</span>
+                      <button className="btn btn-sec" onClick={save}>Save to History</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        ):(
+          <div className="empty-st">SELECT A COMMAND</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const root=ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App/>);
+</script>
+</body>
+</html>
